@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { ahoraSimulado, estadoCampania, reloj } from './fechas.js';
+import { ahoraSimulado, estadoCampania, listaY, partes } from './fechas.js';
 import { buscar, normalizar, obtenerInfo } from './datos.js';
 import { iniciarSecciones, marcarEtapa, pintarDatos } from './secciones.js';
 
@@ -11,11 +11,14 @@ const ahora = ahoraSimulado(CONFIG.ZONA_HORARIA);
 const cuenta = {
   caja: $('.cuenta'), valor: $('#cuenta-valor'), etiqueta: $('#cuenta-etiqueta'),
   mensaje: $('#cuenta-mensaje'), detalle: $('#cuenta-detalle'),
-  reloj: $('#cuenta-reloj'), relojTexto: $('#cuenta-reloj-texto'), relojValor: $('#cuenta-reloj-valor'),
+  meta: $('#cuenta-meta'),
+  seg: { d: $('#seg-d'), h: $('#seg-h'), m: $('#seg-m'), s: $('#seg-s'), dTxt: $('#seg-d-txt'), hTxt: $('#seg-h-txt') },
   progreso: $('#progreso'), relleno: $('#progreso-relleno'), dias: $('#progreso-dias'),
   lideres: $('#cuenta-lideres'),
 };
 let ultimaClave = '';
+let ultimaEtiquetaAria = '';
+const dos = (n) => String(n).padStart(2, '0');
 let ganador = null; // viene de la hoja RESULTADO del Drive
 
 function pintarCuenta() {
@@ -26,13 +29,16 @@ function pintarCuenta() {
     const faseAnterior = cuenta.caja.dataset.fase;
     ultimaClave = clave;
     cuenta.caja.dataset.fase = e.fase;
+    if (e.meta) cuenta.caja.dataset.modo = 'reloj'; else delete cuenta.caja.dataset.modo;
+    cuenta.meta.textContent = e.metaTexto;
     cuenta.caja.classList.toggle('cuenta--hoy', e.numero === 'HOY');
     cuenta.caja.classList.toggle('cuenta--largo', e.numero.length > 4 && e.numero !== 'HOY');
     cuenta.valor.textContent = e.numero;
     cuenta.etiqueta.textContent = e.etiqueta;
     cuenta.mensaje.textContent = e.titulo;
     cuenta.detalle.textContent = e.detalle;
-    cuenta.caja.setAttribute('aria-label', `${e.numero === '♥' ? '' : `${e.numero} ${e.etiqueta}. `}${e.titulo}. ${e.detalle}`);
+    if (!e.meta) cuenta.caja.setAttribute('aria-label', `${e.numero === '♥' ? '' : `${e.numero} ${e.etiqueta}. `}${e.titulo}. ${e.detalle}`);
+    ultimaEtiquetaAria = '';
     marcarEtapa(e.fase, ganador);
 
     // Alcancía(s) ganadora(s): líder de cada una
@@ -57,12 +63,21 @@ function pintarCuenta() {
       requestAnimationFrame(() => { cuenta.relleno.style.width = `${(e.dia / e.totalDias) * 100}%`; });
     }
   }
-  if (e.relojHasta) {
-    cuenta.reloj.hidden = false;
-    cuenta.relojTexto.textContent = e.relojTexto;
-    cuenta.relojValor.textContent = reloj(e.relojHasta - t);
-  } else {
-    cuenta.reloj.hidden = true;
+  // Contador días · horas · min · seg hasta la meta de la fase en curso
+  if (e.meta) {
+    const p = partes(e.meta - t);
+    cuenta.seg.d.textContent = dos(p.d);
+    cuenta.seg.h.textContent = dos(p.h);
+    cuenta.seg.m.textContent = dos(p.m);
+    cuenta.seg.s.textContent = dos(p.s);
+    cuenta.seg.dTxt.textContent = p.d === 1 ? 'día' : 'días';
+    cuenta.seg.hTxt.textContent = p.h === 1 ? 'hora' : 'horas';
+    // Para lectores de pantalla: se actualiza por minuto, no cada segundo
+    const trozos = [[p.d, 'día', 'días'], [p.h, 'hora', 'horas'], [p.m, 'minuto', 'minutos']]
+      .filter(([n]) => n > 0).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`);
+    const falta = trozos.length ? `Faltan ${listaY(trozos)}` : 'Falta menos de un minuto';
+    const aria = `${falta} ${e.metaTexto}. ${e.titulo}${/[.!?]$/.test(e.titulo) ? '' : '.'} ${e.detalle}`;
+    if (aria !== ultimaEtiquetaAria) { ultimaEtiquetaAria = aria; cuenta.caja.setAttribute('aria-label', aria); }
   }
 }
 
