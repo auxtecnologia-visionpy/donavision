@@ -85,7 +85,7 @@ a { color: inherit; }
 .cabecera__fechas .ico { width: 1em; height: 1em; }
 
 /* ───────────────────────── Héroe (foto + ola) ───────────────────────── */
-.heroe { position: relative; height: clamp(240px, 58vw, 520px); }
+.heroe { position: relative; height: clamp(240px, 58vw, 520px); overflow-x: clip; /* el zoom de entrada de la foto no ensancha la página */ }
 .heroe__foto {
   width: 100%; height: 100%; object-fit: cover; object-position: 28% 30%;
   --ola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1440V15C1300 60 1150 90 900 95C600 100 300 60 0 70Z'/%3E%3C/svg%3E");
@@ -149,8 +149,6 @@ a { color: inherit; }
 .cuenta__titulo { font: 700 1.3rem/1.2 var(--f-titulo); text-wrap: balance; }
 .cuenta__detalle { color: var(--texto-sobre-azul-suave); font-size: 1rem; }
 .cuenta__detalle::first-letter { text-transform: uppercase; }
-.cuenta__reloj { display: flex; align-items: baseline; gap: 8px; font-weight: 600; color: var(--celeste-300); }
-.cuenta__reloj-valor { font: 700 1.35rem/1 var(--f-titulo); font-variant-numeric: tabular-nums; color: var(--oro); }
 
 .cuenta[data-fase="durante"] .cuenta__numero { box-shadow: inset 0 -6px 0 var(--oro), 0 8px 20px -6px rgb(0 0 0 / .4); }
 .cuenta[data-fase="despues"] .cuenta__valor { color: #D9425B; }
@@ -179,7 +177,35 @@ a { color: inherit; }
 @media (max-width: 380px) {
   .cuenta { flex-direction: column; align-items: stretch; text-align: center; }
   .cuenta__numero { width: 100%; aspect-ratio: auto; display: flex; justify-content: center; align-items: baseline; gap: 10px; }
-  .cuenta__reloj { justify-content: center; }
+}
+
+/* Contador días · horas · min · seg (fases con hora de meta: antes, durante, entrega) */
+.cuenta__segs, .cuenta__meta { display: none; }
+.cuenta[data-modo="reloj"] { flex-direction: column; align-items: stretch; }
+.cuenta[data-modo="reloj"] .cuenta__numero {
+  width: 100%; aspect-ratio: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: stretch;
+  padding: 12px 10px 16px; animation: none;
+}
+.cuenta[data-modo="reloj"] .cuenta__valor, .cuenta[data-modo="reloj"] .cuenta__etiqueta { display: none; }
+.cuenta[data-modo="reloj"] .cuenta__segs {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; max-width: 360px; margin-inline: auto;
+}
+.cuenta__seg { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.cuenta__seg + .cuenta__seg::before { /* separador ":" entre cifras */
+  content: ':'; position: absolute; left: 0; top: 0; transform: translateX(-50%);
+  font: 800 clamp(1.5rem, 8vw, 2.4rem)/1 var(--f-titulo); color: var(--celeste-500); opacity: .7;
+}
+.cuenta__seg b { font: 800 clamp(1.7rem, 9vw, 2.6rem)/1 var(--f-titulo); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.cuenta__seg small { font: 600 .6875rem/1 var(--f-texto); color: var(--tinta-suave); text-transform: uppercase; letter-spacing: .05em; }
+.cuenta[data-modo="reloj"] .cuenta__meta {
+  display: block; font: 600 .875rem/1.25 var(--f-texto); color: var(--tinta-suave); text-align: center;
+}
+@media (min-width: 960px) {
+  .cuenta[data-modo="reloj"] .cuenta__numero { padding: 18px 16px 20px; }
+  .cuenta[data-modo="reloj"] .cuenta__segs { max-width: 420px; }
+  .cuenta__seg b { font-size: 3rem; }
+  .cuenta__seg + .cuenta__seg::before { font-size: 2.6rem; }
+  .cuenta__seg small { font-size: .75rem; }
 }
 
 /* ───────────────────────── Buscador ───────────────────────── */
@@ -717,7 +743,7 @@ section[id] { scroll-margin-top: 0; }
 
 /* ───────────────────────── Contacto y cierre ───────────────────────── */
 .contacto { background: var(--azul-800); color: var(--blanco); }
-.contacto .seccion__in { display: grid; gap: 28px; align-items: center; }
+.contacto .seccion__in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; }
 .contacto__cierre { text-align: center; display: grid; gap: 10px; }
 .contacto__cierre h2 { font-size: clamp(1.8rem, 7vw, 2.8rem); font-weight: 800; }
 .contacto__cierre p { color: var(--celeste-300); font-size: 1.0625rem; }
@@ -735,7 +761,8 @@ section[id] { scroll-margin-top: 0; }
   flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
   background: var(--celeste-100); color: var(--azul-700); font: 800 .875rem/1 var(--f-titulo);
 }
-.contacto__tarjeta .boton--whatsapp { width: 100%; }
+.contacto__tarjeta .boton--whatsapp { width: 100%; flex-wrap: wrap; white-space: normal; text-align: center; line-height: 1.2; }
+.contacto__tarjeta .boton--whatsapp [data-whatsapp-numero] { white-space: nowrap; } /* el número no se parte */
 .contacto__nota {
   display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-m);
   background: var(--celeste-50); border: 1px dashed #B5CDE2; color: var(--tinta-suave); font-size: .9375rem;
