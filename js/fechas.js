@@ -67,12 +67,10 @@ const plural = (n, uno, varios) => (n === 1 ? uno : varios);
 /** Lista en castellano: [12] → "12" · [12, 27] → "12 y 27" · [3, 12, 27] → "3, 12 y 27". */
 export const listaY = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
 
-export function reloj(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const h = String(Math.floor(s / 3600)).padStart(2, '0');
-  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return `${h}:${m}:${ss}`;
+/** Tiempo restante desglosado: 3 d 14 h 22 min 5 s → { d: 3, h: 14, m: 22, s: 5 }. */
+export function partes(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return { d: Math.floor(t / 86400), h: Math.floor((t % 86400) / 3600), m: Math.floor((t % 3600) / 60), s: t % 60 };
 }
 
 /**
@@ -80,7 +78,7 @@ export function reloj(ms) {
  * @param {number} ahora  ms "de pared" de Paraguay
  * @param {{INICIO,CIERRE,ENTREGA_HASTA,CONTEO}} cfg
  * @param {{alcancias:{numero:number,lider:string|null}[], mensaje:string}|null} ganador
- * @returns {{fase, numero, etiqueta, titulo, detalle, dia, totalDias, relojHasta, relojTexto}}
+ * @returns {{fase, numero, etiqueta, titulo, detalle, dia, totalDias, meta, metaTexto}}
  */
 export function estadoCampania(ahora, cfg, ganador = null) {
   const inicio = fechaISO(cfg.INICIO);
@@ -94,7 +92,7 @@ export function estadoCampania(ahora, cfg, ganador = null) {
   const hoyTexto = textoFecha(hoy);
   const horaCierre = textoHora(cierre);
   const horaEntrega = textoHora(entregaHasta);
-  const e = { totalDias, hoyTexto, dia: 0, relojHasta: null, relojTexto: '' };
+  const e = { totalDias, hoyTexto, dia: 0, meta: null, metaTexto: '' };
 
   if (ganador && ganador.alcancias && ganador.alcancias.length) {
     const nums = ganador.alcancias.map((a) => a.numero);
@@ -113,14 +111,12 @@ export function estadoCampania(ahora, cfg, ganador = null) {
     e.numero = String(n);
     e.etiqueta = plural(n, 'día para empezar', 'días para empezar');
     e.detalle = `Arranca el ${textoFecha(inicio)}`;
-    if (n <= 1) {
-      e.titulo = '¡Mañana arranca la campaña!';
-      e.relojHasta = inicio; e.relojTexto = 'Arranca en';
-    } else if (n <= 3) e.titulo = `¡Ya casi! Faltan solo ${n} días`;
+    e.meta = inicio; e.metaTexto = 'para que arranque la campaña';
+    if (n <= 1) e.titulo = '¡Mañana arranca la campaña!';
+    else if (n <= 3) e.titulo = '¡Ya casi! Preparate para sumar';
     else if (n === 7) e.titulo = '¡Falta una semana para arrancar!';
     else if (n === 14) e.titulo = '¡Faltan dos semanas para arrancar!';
-    else if (n <= 10) e.titulo = `¡Ya faltan ${n} días!`;
-    else e.titulo = `Faltan ${n} días para que arranque`;
+    else e.titulo = 'Muy pronto arranca Doná Visión 2026';
     return e;
   }
 
@@ -133,16 +129,15 @@ export function estadoCampania(ahora, cfg, ganador = null) {
     e.numero = r === 0 ? 'HOY' : String(r);
     e.etiqueta = r === 0 ? `cierra a las ${horaCierre}` : plural(r, 'día para el cierre', 'días para el cierre');
     e.detalle = `Hoy es ${hoyTexto} · Día ${dia} de ${totalDias}`;
-    if (r === 0) {
-      e.titulo = `¡Hoy cierra la recolección a las ${horaCierre}!`;
-      e.relojHasta = cierre; e.relojTexto = 'Cierra en';
-    } else if (dia === 1) e.titulo = '¡Ya es el día! Hoy arranca la campaña';
+    e.meta = cierre; e.metaTexto = 'para el cierre de la recolección';
+    if (r === 0) e.titulo = `¡Hoy cierra la recolección a las ${horaCierre}!`;
+    else if (dia === 1) e.titulo = '¡Ya es el día! Hoy arranca la campaña';
     else if (r === 1) e.titulo = `¡Mañana cierra a las ${horaCierre}! Es el último empujón`;
-    else if (r <= 3) e.titulo = `¡Últimos días! Ya faltan ${r}`;
-    else if (dia === Math.ceil(totalDias / 2)) e.titulo = `¡Mitad de camino! Ya faltan ${r} días`;
+    else if (r <= 3) e.titulo = '¡Últimos días! Es el empujón final';
+    else if (dia === Math.ceil(totalDias / 2)) e.titulo = '¡Mitad de camino! Sigamos sumando';
     else if (r === 7) e.titulo = '¡Falta una semana para el cierre!';
-    else if (dow === 0 || dow === 6) e.titulo = `Finde solidario: ya faltan ${r} días`;
-    else e.titulo = `Ya faltan ${r} días`;
+    else if (dow === 0 || dow === 6) e.titulo = 'Finde solidario: cada moneda suma';
+    else e.titulo = 'Cada día suma: ¡seguí invitando!';
     return e;
   }
 
@@ -153,10 +148,9 @@ export function estadoCampania(ahora, cfg, ganador = null) {
     e.numero = r === 0 ? 'HOY' : String(r);
     e.etiqueta = r === 0 ? `vence a las ${horaEntrega}` : plural(r, 'día para entregar', 'días para entregar');
     e.detalle = `Los líderes llevan la alcancía cerrada a la Clínica Central (Fundraising) hasta el ${textoFecha(entregaHasta)} a las ${horaEntrega}.`;
-    if (r === 0) {
-      e.titulo = `¡Hoy vence la entrega de alcancías a las ${horaEntrega}!`;
-      e.relojHasta = entregaHasta; e.relojTexto = 'Vence en';
-    } else if (hoy === diaCierre) e.titulo = '¡Cerró la recolección! Ahora, a entregar las alcancías';
+    e.meta = entregaHasta; e.metaTexto = 'para el cierre de la entrega de alcancías';
+    if (r === 0) e.titulo = `¡Hoy vence la entrega de alcancías a las ${horaEntrega}!`;
+    else if (hoy === diaCierre) e.titulo = '¡Cerró la recolección! Ahora, a entregar las alcancías';
     else e.titulo = 'Líderes: a entregar las alcancías';
     return e;
   }
