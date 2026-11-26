@@ -138,15 +138,18 @@
         <svg class="cuenta__trofeo"><use href="#i-trofeo"/></svg>
         <span class="cuenta__valor" id="cuenta-valor">··</span>
         <span class="cuenta__etiqueta" id="cuenta-etiqueta">&nbsp;</span>
+        <div class="cuenta__segs">
+          <span class="cuenta__seg"><b id="seg-d">00</b><small id="seg-d-txt">días</small></span>
+          <span class="cuenta__seg"><b id="seg-h">00</b><small id="seg-h-txt">horas</small></span>
+          <span class="cuenta__seg"><b id="seg-m">00</b><small>min</small></span>
+          <span class="cuenta__seg"><b id="seg-s">00</b><small>seg</small></span>
+        </div>
+        <span class="cuenta__meta" id="cuenta-meta"></span>
       </div>
       <div class="cuenta__texto">
         <p class="cuenta__titulo" id="cuenta-mensaje" aria-live="polite">Calculando…</p>
         <p class="cuenta__detalle" id="cuenta-detalle"></p>
         <ul class="cuenta__lideres" id="cuenta-lideres" hidden></ul>
-        <p class="cuenta__reloj" id="cuenta-reloj" hidden>
-          <span id="cuenta-reloj-texto"></span>
-          <span class="cuenta__reloj-valor" id="cuenta-reloj-valor" role="timer" aria-live="off">00:00:00</span>
-        </p>
         <div class="progreso" id="progreso" hidden>
           <div class="progreso__barra"><span class="progreso__relleno" id="progreso-relleno"></span></div>
           <ol class="progreso__dias" id="progreso-dias" aria-label="Días de la campaña"></ol>
